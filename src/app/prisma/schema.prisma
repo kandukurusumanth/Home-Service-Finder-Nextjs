@@ -1,0 +1,79 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+model User{
+   id       Int       @id @default(autoincrement())
+   name     String
+   email    String    @unique
+   password String
+   phonenumber String @unique
+   role     Role
+   booking Booking[]
+   provider    Provider? 
+   createdAt   DateTime  @default(now())
+   updatedAt   DateTime  @updatedAt
+}
+model Provider {
+  id       Int        @id @default(autoincrement())
+  userId    Int        @unique
+  user      User       @relation(fields: [userId], references: [id])
+
+  lat      Float
+  log      Float
+  street   String
+  city     String
+  state    String
+  availableFrom  DateTime
+
+  availableTo    DateTime 
+  services Services[] @relation("ProviderServices")
+  booking  Booking[]
+  @@index([lat, log])
+}
+
+model Services {
+  id        Int        @id @default(autoincrement())
+  name      String
+  icon      String  @default("")   
+  color     String  @default("")
+  providers Provider[] @relation("ProviderServices")
+  booking   Booking[]
+}
+model Booking {
+  id          Int      @id @default(autoincrement())
+  
+  userId      Int
+  user        User     @relation(fields: [userId], references: [id])
+  
+  providerId  Int
+  provider    Provider @relation(fields: [providerId], references: [id])
+  
+  serviceId   Int
+  service     Services @relation(fields: [serviceId], references: [id])
+  status      Status   @default(PENDING)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+enum Status{
+  PENDING
+  BOOKED
+}
+
+enum Role{
+  USER
+  ADMIN
+  PROVIDER
+}
